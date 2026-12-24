@@ -7,7 +7,7 @@
 <meta name="description" content="Revisão de partidas de xadrez grátis com Stockfish.">
 <style>
 *{box-sizing:border-box}
-body{font-family:system-ui,sans-serif;background:linear-gradient(160deg,#3b2a6b,#17505a) fixed;min-height:100vh;color:#eee;margin:0;padding:10px}
+body{font-family:system-ui,sans-serif;background:#000;min-height:100vh;color:#eee;margin:0;padding:10px}
 main{max-width:480px;margin:auto}
 #tab{position:relative}
 #setas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -118,7 +118,7 @@ function desenhar(){
     const d=document.createElement('div');
     const casa='abcdefgh'[c]+(8-r);
     d.className='sq '+((r+c)%2?'d':'l')+(m&&(m.from===casa||m.to===casa)?' hl':'');
-    if(p){const s=document.createElement('span');s.className=p.color;s.textContent=P[p.type]+'\uFE0E';d.append(s);}
+    if(p){const s=document.createElement('img');s.src='https://chessboardjs.com/img/chesspieces/wikipedia/'+p.color+p.type.toUpperCase()+'.png';s.alt=p.color+p.type;s.style.cssText='width:95%;height:95%;pointer-events:none';d.append(s);}
     if(m&&m.classe&&m.to===casa){const i=document.createElement('i');i.className='selo '+m.classe;i.textContent=ICONE[m.classe];d.append(i);}
     $('board').append(d);
   }));

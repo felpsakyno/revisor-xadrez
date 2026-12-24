@@ -111,6 +111,33 @@ async function avaliar(fen){
   throw new Error('motor');
 }
 
+const NOME={p:'peão',n:'cavalo',b:'bispo',r:'torre',q:'dama',k:'rei'};
+function motivo(v){
+  if(v.san.includes('#'))return 'dá xeque-mate';
+  const t=[];
+  if(v.captured)t.push('captura '+NOME[v.captured]);
+  if(v.san.startsWith('O-O'))t.push('protege o rei com o roque');
+  if(v.promotion)t.push('promove o peão');
+  if(v.san.includes('+'))t.push('dá xeque');
+  if(['d4','d5','e4','e5'].includes(v.to))t.push('ocupa o centro');
+  if('nb'.includes(v.piece)&&'18'.includes(v.from[1]))t.push('desenvolve '+NOME[v.piece]);
+  return t.join(' e ')||'reposiciona '+NOME[v.piece];
+}
+function explicar(i){
+  const m=lances[i];
+  if(!['Imprecisão','Erro','Gafe'].includes(m.classe))return m.san+' '+motivo(m)+'.';
+  let t='';
+  const u=avals[i+1].melhor;
+  try{
+    const r=new Chess(m.after).move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]});
+    t='Depois de '+m.san+', o adversário pode responder '+r.san+', que '+motivo(r)+'. ';
+  }catch(e){}
+  if(m.sugestao){
+    const b=new Chess(m.before).move(m.sugestao);
+    t+='Já '+m.sugestao+' '+motivo(b)+'.';
+  }
+  return t;
+}
 function desenhar(){
   const j=new Chess(fens[atual]),m=lances[atual-1];
   $('board').innerHTML='';
@@ -119,6 +146,7 @@ function desenhar(){
     const casa='abcdefgh'[c]+(8-r);
     d.className='sq '+((r+c)%2?'d':'l')+(m&&(m.from===casa||m.to===casa)?' hl':'');
     if(p){const s=document.createElement('img');s.src='https://chessboardjs.com/img/chesspieces/wikipedia/'+p.color+p.type.toUpperCase()+'.png';s.alt=p.color+p.type;s.style.cssText='width:95%;height:95%;pointer-events:none';d.append(s);}
+    if(m&&m.classe&&(m.from===casa||m.to===casa))d.style.boxShadow='inset 0 0 0 60px '+COR[m.classe]+'b3';
     if(m&&m.classe&&m.to===casa){const i=document.createElement('i');i.className='selo '+m.classe;i.textContent=ICONE[m.classe];d.append(i);}
     $('board').append(d);
   }));
@@ -128,6 +156,7 @@ function desenhar(){
   if(m&&m.classe){
     let t=ICONE[m.classe]+' <b>'+m.san+'</b>: '+m.classe;
     if(m.classe!=='Melhor'&&m.sugestao)t+='<br><span style="color:#5cb8ff">➜ Melhor era '+m.sugestao+'</span>';
+    t+='<br><small>'+explicar(atual-1)+'</small>';
     $('info').innerHTML=t;
   }else $('info').textContent=atual?m.san:'Posição inicial';
 }

@@ -4,195 +4,161 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Revisor de Partidas de Xadrez</title>
-<meta name="description" content="Revisão de partidas de xadrez grátis. Cole o PGN e veja os erros, acertos e as melhores jogadas com o Stockfish.">
+<meta name="description" content="Revisão de partidas de xadrez grátis com Stockfish.">
 <style>
- body{font-family:system-ui,sans-serif;background:#262421;color:#eee;margin:0;padding:16px}
- h1{text-align:center;margin:8px 0 16px}
- .wrap{max-width:980px;margin:auto;display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
- .col{flex:1 1 340px;max-width:520px}
- textarea{width:100%;height:110px;background:#1b1a18;color:#eee;border:1px solid #555;border-radius:6px;padding:8px;box-sizing:border-box}
- button{background:#81b64c;color:#fff;border:0;border-radius:6px;padding:10px 16px;font-size:16px;cursor:pointer;margin:4px 4px 4px 0}
- button:disabled{background:#555;cursor:default}
- #board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;border-radius:4px;overflow:hidden}
- .sq{display:flex;align-items:center;justify-content:center;font-size:min(7vw,52px);user-select:none}
- .l{background:#eeeed2;color:#000}.d{background:#769656;color:#000}
- .hl{outline:3px solid #f6f669;outline-offset:-3px}
- #status{margin:8px 0;min-height:24px}
- #bar{height:14px;background:#000;border-radius:7px;overflow:hidden;margin:8px 0}
- #barfill{height:100%;width:50%;background:#fff;transition:width .3s}
- #moves{max-height:380px;overflow:auto;background:#1b1a18;border-radius:6px;padding:8px}
- .mv{display:inline-block;padding:3px 7px;margin:2px;border-radius:4px;cursor:pointer;background:#333}
- .mv.sel{outline:2px solid #fff}
- .Brilhante{background:#1baca6}.Ótimo{background:#5c8bb0}.Melhor{background:#81b64c}
- .Bom{background:#96af8b}.Imprecisão{background:#f7c631;color:#000}
- .Erro{background:#e58f2a;color:#000}.Gafe{background:#ca3431}
- #info{margin-top:8px;min-height:44px}
- #resumo{margin-top:8px;font-size:15px}
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:#302e2b;color:#eee;margin:0;padding:10px}
+main{max-width:480px;margin:auto}
+h1{font-size:20px;text-align:center;margin:4px 0 10px}
+#board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);aspect-ratio:1;border-radius:6px;overflow:hidden}
+.sq{display:flex;align-items:center;justify-content:center;font-size:min(10.5vw,50px);line-height:1;min-height:0;min-width:0}
+.l{background:#ebecd0}.d{background:#739552}.hl{box-shadow:inset 0 0 0 40px rgba(255,235,60,.45)}
+.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}.b{color:#222}
+#bar{height:10px;background:#111;border-radius:5px;overflow:hidden;margin:8px 0}
+#fill{height:100%;width:50%;background:#fff;transition:width .2s}
+#info{background:#262421;border-radius:8px;padding:10px;min-height:44px;text-align:center}
+.nav{display:flex;gap:8px;margin:8px 0}
+button{flex:1;background:#81b64c;color:#fff;border:0;border-radius:8px;padding:14px;font-size:17px;font-weight:700;touch-action:manipulation}
+.nav button{background:#454341}button:disabled{opacity:.4}
+textarea{width:100%;height:90px;background:#262421;color:#eee;border:1px solid #555;border-radius:8px;padding:8px;font-size:16px}
+#status,#sum{text-align:center;margin:8px 0;font-size:14px}
+#moves{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.mv{padding:6px 9px;border-radius:6px;background:#454341}
+.sel{outline:2px solid #fff}
+.Melhor{background:#5f8f32}.Ótimo{background:#4a7598}.Bom{background:#6d7f64}.Imprecisão{background:#b8900f}.Erro{background:#c4701a}.Gafe{background:#b32b29}
 </style>
 </head>
 <body>
-<h1>♟️ Revisor de Partidas</h1>
-<div class="wrap">
- <div class="col">
- <div id="board"></div>
- <div id="bar"><div id="barfill"></div></div>
- <div>
- <button id="prev" disabled>◀</button>
- <button id="next" disabled>▶</button>
- </div>
- <div id="info"></div>
- </div>
- <div class="col">
- <textarea id="pgn" placeholder="Cole aqui o PGN da partida (ex: 1. e4 e5 2. Nf3 Nc6 ...)"></textarea>
- <button id="go">Analisar partida</button>
- <div id="status"></div>
- <div id="resumo"></div>
- <div id="moves"></div>
- </div>
-</div>
-
+<main>
+<h1>Revisor de Partidas</h1>
+<div id="board"></div>
+<div id="bar"><div id="fill"></div></div>
+<div id="info">Cole um PGN e toque em Analisar</div>
+<div class="nav"><button id="first">⏮︎</button><button id="prev">◀︎</button><button id="next">▶︎</button><button id="last">⏭︎</button></div>
+<textarea id="pgn" placeholder="Cole o PGN aqui"></textarea>
+<div class="nav"><button id="go" style="background:#81b64c">Analisar partida</button></div>
+<div id="status"></div>
+<div id="sum"></div>
+<div id="moves"></div>
+</main>
 <script type="module">
 import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0-beta.8/+esm";
-
-const PECAS={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚',P:'♙',N:'♘',B:'♗',R:'♖',Q:'♕',K:'♔'};
-const PROFUNDIDADE=14;
-let stockfish, posicoes=[], avals=[], lances=[], atual=0;
-
 const $=id=>document.getElementById(id);
+const P={p:'♟',n:'♞',b:'♝',r:'♜',q:'♛',k:'♚'};
+const TEMPO=350;
+let motor,codigo,fens=[new Chess().fen()],lances=[],avals=[],atual=0;
 
-function desenhar(fen,destaque){
- const b=$('board'); b.innerHTML='';
- const linhas=fen.split(' ')[0].split('/');
- linhas.forEach((linha,r)=>{
- let c=0;
- for(const ch of linha){
- if(/\d/.test(ch)){
- for(let i=0;i<+ch;i++){b.append(casa(r,c++,'',destaque));}
- }else{ b.append(casa(r,c++,PECAS[ch],destaque)); }
- }
- });
-}
-function casa(r,c,txt,destaque){
- const d=document.createElement('div');
- const nome='abcdefgh'[c]+(8-r);
- d.className='sq '+((r+c)%2?'d':'l')+(destaque&&destaque.includes(nome)?' hl':'');
- d.textContent=txt; return d;
+function chance(cp){return 100/(1+Math.exp(-0.00368208*cp));}
+
+async function novoMotor(){
+  if(motor)motor.terminate();
+  if(!codigo){
+    const r=await fetch('https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js');
+    if(!r.ok)throw new Error('download');
+    codigo=URL.createObjectURL(new Blob([await r.text()],{type:'application/javascript'}));
+  }
+  motor=new Worker(codigo);
+  motor.postMessage('uci');
 }
 
-// Converte avaliação (centipawns, do ponto de vista das brancas) em chance de vitória
-function chance(cp){return 50+50*(2/(1+Math.exp(-0.00368208*cp))-1);}
-
-function avaliar(fen){
- return new Promise(res=>{
- let ultimo=0, melhor=null;
- const vez=fen.split(' ')[1];
- stockfish.onmessage=e=>{
- const l=typeof e==='string'?e:e.data;
- if(l.startsWith('info')&&l.includes(' score ')&&l.includes(' pv ')){
- const m=l.match(/score (cp|mate) (-?\d+)/);
- if(m){
- let v=m[1]==='cp'?+m[2]:(+m[2]>0?10000:-10000);
- if(vez==='b')v=-v; // sempre do ponto de vista das brancas
- ultimo=v;
- }
- }
- if(l.startsWith('bestmove')){melhor=l.split(' ')[1];res({cp:ultimo,melhor});}
- };
- stockfish.postMessage('position fen '+fen);
- stockfish.postMessage('go depth '+PROFUNDIDADE);
- });
+function pensar(fen){
+  return new Promise((ok,falha)=>{
+    let cp=0;
+    const vez=fen.split(' ')[1]==='w'?1:-1;
+    const limite=setTimeout(()=>falha(new Error('travou')),8000);
+    motor.onerror=()=>{clearTimeout(limite);falha(new Error('motor'));};
+    motor.onmessage=e=>{
+      const l=String(e.data);
+      const m=l.match(/score (cp|mate) (-?\d+)/);
+      if(m)cp=vez*(m[1]==='cp'?+m[2]:(+m[2]>0?10000:-10000));
+      if(l.startsWith('bestmove')){clearTimeout(limite);ok({cp,melhor:l.split(' ')[1]});}
+    };
+    motor.postMessage('position fen '+fen);
+    motor.postMessage('go movetime '+TEMPO);
+  });
 }
 
-function classificar(perda,foiMelhor){
- if(foiMelhor)return 'Melhor';
- if(perda<=2)return 'Ótimo';
- if(perda<=5)return 'Bom';
- if(perda<=10)return 'Imprecisão';
- if(perda<=20)return 'Erro';
- return 'Gafe';
+async function avaliar(fen){
+  const j=new Chess(fen);
+  if(j.isCheckmate())return {cp:j.turn()==='w'?-10000:10000};
+  if(j.isDraw()||j.isStalemate())return {cp:0};
+  for(let t=0;t<3;t++){
+    try{return await pensar(fen);}
+    catch(e){await novoMotor();}
+  }
+  throw new Error('motor');
 }
 
-async function iniciarMotor(){
- if(stockfish)return;
- const url='https://cdn.jsdelivr.net/npm/stockfish.js@10.0.2/stockfish.js';
- const codigo=await (await fetch(url)).text();
- const blob=new Blob([codigo],{type:'application/javascript'});
- stockfish=new Worker(URL.createObjectURL(blob));
- stockfish.postMessage('uci');
+function desenhar(){
+  const j=new Chess(fens[atual]),m=lances[atual-1];
+  $('board').innerHTML='';
+  j.board().forEach((linha,r)=>linha.forEach((p,c)=>{
+    const d=document.createElement('div');
+    const casa='abcdefgh'[c]+(8-r);
+    d.className='sq '+((r+c)%2?'d':'l')+(m&&(m.from===casa||m.to===casa)?' hl':'');
+    if(p){const s=document.createElement('span');s.className=p.color;s.textContent=P[p.type]+'\uFE0E';d.append(s);}
+    $('board').append(d);
+  }));
+  if(avals[atual])$('fill').style.width=chance(avals[atual].cp)+'%';
+  document.querySelectorAll('.mv').forEach((x,i)=>x.classList.toggle('sel',i===atual-1));
+  if(m&&m.classe){
+    let t='<b>'+m.san+'</b>: '+m.classe;
+    if(m.classe!=='Melhor'&&m.sugestao)t+='<br>Melhor era '+m.sugestao;
+    $('info').innerHTML=t;
+  }else $('info').textContent=atual?m.san:'Posição inicial';
+}
+function ir(n){atual=Math.max(0,Math.min(fens.length-1,n));desenhar();}
+$('first').onclick=()=>ir(0);
+$('prev').onclick=()=>ir(atual-1);
+$('next').onclick=()=>ir(atual+1);
+$('last').onclick=()=>ir(fens.length-1);
+
+function classificar(i){
+  const m=lances[i],antes=avals[i],depois=avals[i+1];
+  const s=m.color==='w'?1:-1;
+  const perda=s*(chance(antes.cp)-chance(depois.cp));
+  const uci=m.from+m.to+(m.promotion||'');
+  m.classe=uci===antes.melhor?'Melhor':perda<=2?'Ótimo':perda<=5?'Bom':perda<=10?'Imprecisão':perda<=20?'Erro':'Gafe';
+  if(antes.melhor){
+    const j=new Chess(fens[i]);
+    const u=antes.melhor;
+    try{m.sugestao=j.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]}).san;}catch(e){}
+  }
+  const el=document.createElement('span');
+  el.className='mv '+m.classe;
+  el.textContent=(s===1?(Math.floor(i/2)+1)+'. ':'')+m.san;
+  el.onclick=()=>{ir(i+1);$('board').scrollIntoView({behavior:'smooth'});};
+  $('moves').append(el);
 }
 
 $('go').onclick=async()=>{
- const texto=$('pgn').value.trim();
- if(!texto){$('status').textContent='Cole um PGN primeiro.';return;}
- const jogo=new Chess();
- try{jogo.loadPgn(texto);}catch(e){$('status').textContent='PGN inválido. Confira o texto.';return;}
- const historico=jogo.history({verbose:true});
- if(!historico.length){$('status').textContent='Nenhum lance encontrado.';return;}
-
- $('go').disabled=true; $('moves').innerHTML=''; $('resumo').innerHTML='';
- $('status').textContent='Carregando o Stockfish...';
- await iniciarMotor();
-
- posicoes=[new Chess().fen()]; lances=historico;
- const g=new Chess();
- for(const m of historico){g.move(m.san);posicoes.push(g.fen());}
-
- avals=[];
- for(let i=0;i<posicoes.length;i++){
- $('status').textContent=`Analisando posição ${i+1} de ${posicoes.length}...`;
- avals.push(await avaliar(posicoes[i]));
- }
-
- const contagem={brancas:{},pretas:{}};
- lances.forEach((m,i)=>{
- const antes=chance(avals[i].cp), depois=chance(avals[i+1].cp);
- const brancas=m.color==='w';
- const perda=Math.max(0,brancas?antes-depois:depois-antes);
- const uci=m.from+m.to+(m.promotion||'');
- m.classe=classificar(perda,uci===avals[i].melhor);
- m.melhorSugerido=avals[i].melhor;
- const lado=brancas?'brancas':'pretas';
- contagem[lado][m.classe]=(contagem[lado][m.classe]||0)+1;
- });
-
- // lista de lances
- const cont=$('moves');
- lances.forEach((m,i)=>{
- const n=document.createElement('span');
- n.className='mv '+m.classe; n.id='mv'+i;
- n.textContent=(m.color==='w'?(Math.floor(i/2)+1)+'. ':'')+m.san;
- n.onclick=()=>ir(i+1);
- cont.append(n);
- });
-
- const fmt=c=>Object.entries(c).map(([k,v])=>`${v} ${k}`).join(' · ')||'-';
- $('resumo').innerHTML=`<b>Brancas:</b> ${fmt(contagem.brancas)}<br><b>Pretas:</b> ${fmt(contagem.pretas)}`;
- $('status').textContent='Análise pronta! Clique nos lances ou use as setas.';
- $('go').disabled=false; $('prev').disabled=false; $('next').disabled=false;
- ir(0);
+  const jogo=new Chess();
+  try{jogo.loadPgn($('pgn').value.trim());}catch(e){$('status').textContent='PGN inválido.';return;}
+  const hist=jogo.history({verbose:true});
+  if(!hist.length){$('status').textContent='Cole um PGN com lances.';return;}
+  $('go').disabled=true;
+  lances=hist;
+  fens=[hist[0].before,...hist.map(m=>m.after)];
+  avals=[];$('moves').innerHTML='';$('sum').textContent='';ir(0);
+  try{navigator.wakeLock&&await navigator.wakeLock.request('screen');}catch(e){}
+  try{
+    $('status').textContent='Carregando o Stockfish...';
+    await novoMotor();
+    for(let i=0;i<fens.length;i++){
+      avals[i]=await avaliar(fens[i]);
+      if(i)classificar(i-1);
+      $('status').textContent='Analisando: '+Math.round((i+1)*100/fens.length)+'%';
+    }
+    const conta=cor=>['Melhor','Imprecisão','Erro','Gafe'].map(k=>k+': '+lances.filter(m=>m.color===cor&&m.classe===k).length).join(' · ');
+    $('sum').innerHTML='<b>Brancas</b> '+conta('w')+'<br><b>Pretas</b> '+conta('b');
+    $('status').textContent='Análise pronta!';
+    ir(0);
+  }catch(e){
+    $('status').textContent='A análise falhou. Recarregue a página e tente de novo.';
+  }
+  $('go').disabled=false;
 };
-
-function ir(n){
- atual=Math.max(0,Math.min(lances.length,n));
- const m=lances[atual-1];
- desenhar(posicoes[atual],m?[m.from,m.to]:null);
- document.querySelectorAll('.mv').forEach(x=>x.classList.remove('sel'));
- if(m){const el=$('mv'+(atual-1));el.classList.add('sel');el.scrollIntoView({block:'nearest'});}
- $('barfill').style.width=chance(avals[atual].cp)+'%';
- if(m){
- let t=`<b>${m.san}</b>: ${m.classe}`;
- if(m.classe!=='Melhor'&&m.melhorSugerido)t+=` · melhor era ${m.melhorSugerido}`;
- $('info').innerHTML=t;
- }else $('info').textContent='Posição inicial';
-}
-$('prev').onclick=()=>ir(atual-1);
-$('next').onclick=()=>ir(atual+1);
-addEventListener('keydown',e=>{
- if(e.key==='ArrowLeft')ir(atual-1);
- if(e.key==='ArrowRight')ir(atual+1);
-});
-
-desenhar(new Chess().fen());
+desenhar();
 </script>
 </body>
 </html>

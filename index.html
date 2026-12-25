@@ -240,21 +240,21 @@ $('go').onclick=async()=>{
   avals=[];$('moves').innerHTML='';$('sum').textContent='';ir(0);
   try{navigator.wakeLock&&await navigator.wakeLock.request('screen');}catch(e){}
   try{
-    $('status').textContent='Carregando o Stockfish...';
+    $('status').textContent='';$('go').textContent='…';
     await novoMotor();
     for(let i=0;i<fens.length;i++){
       avals[i]=await avaliar(fens[i]);
       if(i)classificar(i-1);
-      $('status').textContent='Analisando: '+Math.round((i+1)*100/fens.length)+'%';
+      $('go').textContent=Math.round((i+1)*100/fens.length)+'%';
     }
     const conta=cor=>Object.keys(ICONE).map(k=>k+': '+lances.filter(m=>m.color===cor&&m.classe===k).length).join(' · ');
     $('sum').innerHTML='<b>Brancas</b> '+conta('w')+'<br><b>Pretas</b> '+conta('b');
-    $('status').textContent='Análise pronta!';
+    
     ir(0);
   }catch(e){
     $('status').textContent='A análise falhou. Recarregue a página e tente de novo.';
   }
-  $('go').disabled=false;
+  $('go').disabled=false;$('go').textContent='Analisar partida';
 };
 desenhar();
 </script>
@@ -280,16 +280,20 @@ desenhar();
       .replace(/\b([NBRQK])[a-h]?[1-8]?(x?)([a-h][1-8])(=[QRBN])?[+#]?/g,(s,p,x,c)=>P[p]+(x?' captura em ':' ')+c)
       .replace(/\b[a-h]x([a-h][1-8])/g,'peão captura em $1');
     const u=new SpeechSynthesisUtterance(t);
-    u.lang='pt-BR';u.rate=1.05;voz.speak(u);
+    u.lang='pt-BR';
+    const br=voz.getVoices().filter(v=>v.lang.replace('_','-')==='pt-BR');
+    const boa=br.find(v=>/premium|enhanced|aprimorad|natural/i.test(v.name+v.voiceURI))||br.find(v=>/luciana|felipe|google/i.test(v.name));
+    if(boa)u.voice=boa;
+    voz.speak(u);
   }
   const info=document.getElementById('info'),status=document.getElementById('status');
   new MutationObserver(()=>{
     if(info.textContent==='Posição inicial')return;
-    voz&&voz.cancel();som(220,.12);falar(info.innerText);
+    voz&&voz.cancel();const f=info.querySelector('em');if(f)falar(f.textContent);
   }).observe(info,{childList:true});
   new MutationObserver(()=>{
     const t=status.textContent;
-    if(t&&!t.startsWith('Analisando')){som(660,.25);falar(t);}
+    void t;
   }).observe(status,{childList:true});
   const botao=document.createElement('button');
   botao.textContent='🔊 Som ligado';
@@ -298,7 +302,7 @@ desenhar();
   document.querySelector('main').insertBefore(botao,document.getElementById('tab'));
   document.addEventListener('click',e=>{
     if(!liberado&&voz){liberado=true;voz.speak(new SpeechSynthesisUtterance(' '));}
-    if(e.target.closest('button,.mv'))som(520,.06);
+    /* sem bipes */
   },true);
 })();
 </script>

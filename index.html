@@ -39,6 +39,13 @@ h1 b{display:block;font-size:34px;font-weight:900;letter-spacing:.18em;margin-ri
 #go{background:#fff!important;color:#000;border:0}
 textarea{background:#0f0f0f;border-color:#262626;border-radius:14px}
 .mv{background:#161616;border-radius:20px;font-size:14px}
+#coach{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+#rosto{width:58px;flex:none;font-size:40px;text-align:center}
+#rosto span{display:block;font-size:10px;color:#aaa;text-transform:uppercase}
+#coach #info{flex:1;margin:0;background:#fff;color:#111;border:0;border-radius:4px 18px 18px 18px;text-align:left}
+#coach #info small{color:#444}
+#coach #info span{color:#0867b5!important;font-weight:700}
+#info em{font-style:normal;font-weight:800;font-size:17px}
 </style>
 </head>
 <body>
@@ -46,7 +53,7 @@ textarea{background:#0f0f0f;border-color:#262626;border-radius:14px}
 <h1>Revisor de <b>Xadrez</b></h1>
 <div id="tab"><div id="board"></div><svg id="setas" viewBox="0 0 8 8"></svg></div>
 <div id="bar"><div id="fill"></div></div>
-<div id="info">Cole um PGN e toque em Analisar</div>
+<div id="coach"><div id="rosto">🧔🏻‍♂️<span>Treinador</span></div><div id="info">E aí! Cole seu PGN, toque em Analisar e eu comento cada lance.</div></div>
 <div class="nav"><button id="first">⏮︎</button><button id="prev">◀︎</button><button id="next">▶︎</button><button id="last">⏭︎</button></div>
 <textarea id="pgn" placeholder="Cole o PGN aqui"></textarea>
 <div class="nav"><button id="go" style="background:#81b64c">Analisar partida</button></div>
@@ -148,6 +155,7 @@ function explicar(i){
   }
   return t;
 }
+const FALA={Brilhante:'Que lance! Você entregou material e saiu bem.',Ótimo:'Muito bem! Você aproveitou o erro do adversário.',Melhor:'Perfeito, era exatamente esse!',Excelente:'Excelente escolha.',Bom:'Bom lance, mas tinha um pouco melhor.',Imprecisão:'Hmm, dava pra fazer melhor aqui.',Erro:'Cuidado, isso foi um erro.',Gafe:'Opa! Esse lance custou caro.'};
 let anterior=0;
 function deslizar(de,para){
   const casas=$('board').children;
@@ -188,7 +196,7 @@ function desenhar(){
   if(m&&m.classe){
     let t=ICONE[m.classe]+' <b>'+m.san+'</b>: '+m.classe;
     if(m.classe!=='Melhor'&&m.sugestao)t+='<br><span style="color:#5cb8ff">➜ Melhor era '+m.sugestao+'</span>';
-    t+='<br><small>'+explicar(atual-1)+'</small>';
+    t='<em>'+FALA[m.classe]+'</em><br>'+t+'<small>'+explicar(atual-1)+'</small>';
     $('info').innerHTML=t;
   }else $('info').textContent=atual?m.san:'Posição inicial';
 }
@@ -249,6 +257,50 @@ $('go').onclick=async()=>{
   $('go').disabled=false;
 };
 desenhar();
+</script>
+<script>
+(function(){
+  let ligado=true,ac,liberado=false;
+  const voz=window.speechSynthesis;
+  function som(freq,dur){
+    if(!ligado)return;
+    const C=window.AudioContext||window.webkitAudioContext;
+    ac=ac||new C();ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain();
+    o.type='triangle';o.frequency.value=freq;
+    g.gain.setValueAtTime(.25,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+dur);
+    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur);
+  }
+  const P={N:'cavalo',B:'bispo',R:'torre',Q:'dama',K:'rei'};
+  function falar(t){
+    if(!ligado||!voz)return;
+    t=t.replace(/★|✓|👍|➜|!!|\?\?|\?!/g,'')
+      .replace(/O-O-O/g,'roque grande').replace(/O-O/g,'roque')
+      .replace(/\b([NBRQK])[a-h]?[1-8]?(x?)([a-h][1-8])(=[QRBN])?[+#]?/g,(s,p,x,c)=>P[p]+(x?' captura em ':' ')+c)
+      .replace(/\b[a-h]x([a-h][1-8])/g,'peão captura em $1');
+    const u=new SpeechSynthesisUtterance(t);
+    u.lang='pt-BR';u.rate=1.05;voz.speak(u);
+  }
+  const info=document.getElementById('info'),status=document.getElementById('status');
+  new MutationObserver(()=>{
+    if(info.textContent==='Posição inicial')return;
+    voz&&voz.cancel();som(220,.12);falar(info.innerText);
+  }).observe(info,{childList:true});
+  new MutationObserver(()=>{
+    const t=status.textContent;
+    if(t&&!t.startsWith('Analisando')){som(660,.25);falar(t);}
+  }).observe(status,{childList:true});
+  const botao=document.createElement('button');
+  botao.textContent='🔊 Som ligado';
+  botao.style.cssText='flex:none;width:100%;margin-bottom:8px;padding:8px;background:#111;border:1px solid #333';
+  botao.onclick=()=>{ligado=!ligado;botao.textContent=ligado?'🔊 Som ligado':'🔇 Som desligado';if(!ligado&&voz)voz.cancel();};
+  document.querySelector('main').insertBefore(botao,document.getElementById('tab'));
+  document.addEventListener('click',e=>{
+    if(!liberado&&voz){liberado=true;voz.speak(new SpeechSynthesisUtterance(' '));}
+    if(e.target.closest('button,.mv'))som(520,.06);
+  },true);
+})();
 </script>
 </body>
 </html>

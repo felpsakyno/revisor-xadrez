@@ -156,6 +156,20 @@ function explicar(i){
   return t;
 }
 const FALA={Brilhante:'Que lance! Você entregou material e saiu bem.',Ótimo:'Muito bem! Você aproveitou o erro do adversário.',Melhor:'Perfeito, era exatamente esse!',Excelente:'Excelente escolha.',Bom:'Bom lance, mas tinha um pouco melhor.',Imprecisão:'Hmm, dava pra fazer melhor aqui.',Erro:'Cuidado, isso foi um erro.',Gafe:'Opa! Esse lance custou caro.'};
+window.FALA=FALA;
+function precisao(cor){
+  const v=lances.map((m,i)=>[m,i]).filter(x=>x[0].color===cor).map(([m,i])=>{
+    const perda=Math.max(0,(cor==='w'?1:-1)*(chance(avals[i].cp)-chance(avals[i+1].cp)));
+    return Math.min(100,103.17*Math.exp(-0.04354*perda)-3.17);
+  });
+  return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0;
+}
+function grafico(){
+  const n=avals.length-1;
+  const pts=avals.map((a,i)=>(i*100/n)+','+(40-chance(a.cp)*.4)).join(' ');
+  $('sum').insertAdjacentHTML('afterbegin','<div class="notas"><div><b>'+precisao('w')+'</b>Brancas</div><div><b>'+precisao('b')+'</b>Pretas</div></div><svg id="graf" viewBox="0 0 100 40" preserveAspectRatio="none"><polygon points="0,40 '+pts+' 100,40" fill="#fff"/></svg>');
+  $('graf').onclick=e=>{const r=$('graf').getBoundingClientRect();ir(Math.round((e.clientX-r.left)/r.width*n));$('board').scrollIntoView({behavior:'smooth'});};
+}
 let anterior=0;
 function deslizar(de,para){
   const casas=$('board').children;
@@ -249,6 +263,7 @@ $('go').onclick=async()=>{
     }
     const conta=cor=>Object.keys(ICONE).map(k=>k+': '+lances.filter(m=>m.color===cor&&m.classe===k).length).join(' · ');
     $('sum').innerHTML='<b>Brancas</b> '+conta('w')+'<br><b>Pretas</b> '+conta('b');
+    grafico();
     
     ir(0);
   }catch(e){
@@ -280,7 +295,7 @@ desenhar();
       .replace(/\b([NBRQK])[a-h]?[1-8]?(x?)([a-h][1-8])(=[QRBN])?[+#]?/g,(s,p,x,c)=>P[p]+(x?' captura em ':' ')+c)
       .replace(/\b[a-h]x([a-h][1-8])/g,'peão captura em $1');
     const u=new SpeechSynthesisUtterance(t);
-    u.lang='pt-BR';
+    u.lang='pt-BR';u.pitch=window.TOM||1;
     const br=voz.getVoices().filter(v=>v.lang.replace('_','-')==='pt-BR');
     const boa=br.find(v=>/premium|enhanced|aprimorad|natural/i.test(v.name+v.voiceURI))||br.find(v=>/luciana|felipe|google/i.test(v.name));
     if(boa)u.voice=boa;
@@ -305,6 +320,56 @@ desenhar();
     /* sem bipes */
   },true);
 })();
+</script>
+<style>
+.extras{display:flex;gap:8px;margin:8px 0}
+.extras>*{flex:1;min-width:0;background:#111;color:#fff;border:1px solid #333;border-radius:14px;padding:12px;font-size:15px}
+.virado #tab{transform:rotate(180deg)}
+.virado .sq img,.virado .selo{rotate:180deg}
+.notas{display:flex;gap:8px;margin-bottom:8px}
+.notas div{flex:1;border:1px solid #333;border-radius:14px;padding:10px;color:#aaa}
+.notas b{display:block;font-size:32px;color:#fff}
+#graf{width:100%;height:80px;background:#222;border-radius:12px;margin-bottom:8px}
+</style>
+<script>
+window.addEventListener('load',()=>{
+  const T={
+    mestre:{nome:'Mestre',rosto:'🧔🏻‍♂️',tom:.8,f:['Lance brilhante.','Ótima punição.','Exatamente o melhor.','Excelente.','Bom, mas havia melhor.','Uma imprecisão.','Isso foi um erro.','Erro grave.']},
+    prof:{nome:'Professora',rosto:'👩🏽‍🏫',tom:1.2,f:['Uau, que sacrifício lindo!','Você aproveitou muito bem!','Perfeito!','Muito bom!','Está no caminho, mas dá pra melhorar.','Vamos pensar um pouco mais aqui.','Tudo bem errar, vamos ver o motivo.','Atenção, esse lance custou caro.']},
+    zoeiro:{nome:'Zoeiro',rosto:'😎',tom:1,f:['Que isso, meu parceiro, genial!','Ele vacilou e você não perdoou!','Na mosca!','Mandou bem demais!','Tá bom, vai.','Meio estranho isso aí.','Ih, escorregou.','Capivarada daquelas!']}
+  };
+  const K=['Brilhante','Ótimo','Melhor','Excelente','Bom','Imprecisão','Erro','Gafe'];
+  const $=id=>document.getElementById(id);
+  const barra=document.createElement('div');
+  barra.className='extras';
+  barra.innerHTML='<select aria-label="Treinador"></select><button>⇅ Virar</button><button>▶︎ Auto</button>';
+  const [sel,virar,auto]=barra.children;
+  for(const k in T)sel.add(new Option(T[k].rosto+' '+T[k].nome,k));
+  function usar(k){
+    const t=T[k]||T.mestre;
+    K.forEach((n,i)=>{if(window.FALA)window.FALA[n]=t.f[i];});
+    window.TOM=t.tom;
+    $('rosto').innerHTML=t.rosto+'<span>'+t.nome+'</span>';
+  }
+  try{const s=localStorage.getItem('treinador');if(T[s])sel.value=s;}catch(e){}
+  usar(sel.value);
+  sel.onchange=()=>{usar(sel.value);try{localStorage.setItem('treinador',sel.value);}catch(e){}};
+  virar.onclick=()=>document.body.classList.toggle('virado');
+  let timer;
+  const parar=()=>{clearInterval(timer);timer=null;auto.textContent='▶︎ Auto';};
+  auto.onclick=()=>{
+    if(timer)return parar();
+    auto.textContent='❚❚ Pausar';
+    let n=0,antes='';
+    timer=setInterval(()=>{
+      if(window.speechSynthesis&&speechSynthesis.speaking)return;
+      const agora=$('board').innerHTML;
+      if(agora===antes||n>500)return parar();
+      antes=agora;n++;$('next').click();
+    },1800);
+  };
+  $('coach').before(barra);
+});
 </script>
 </body>
 </html>

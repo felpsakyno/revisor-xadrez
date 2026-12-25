@@ -29,11 +29,21 @@ textarea{width:100%;height:90px;background:#262421;color:#eee;border:1px solid #
 .mv{padding:6px 9px;border-radius:6px;background:#454341}
 .sel{outline:2px solid #fff}
 .Brilhante{background:#13a89e}.Ótimo{background:#4a7fc1}.Melhor{background:#6aa331}.Excelente{background:#8bb83a}.Bom{background:#7a9a6a}.Imprecisão{background:#d9a50f}.Erro{background:#e07b17}.Gafe{background:#d33430}
+body{background:#000;color:#fff;padding:14px}
+h1{color:#fff;font-size:22px;font-weight:300;letter-spacing:.3em;text-transform:uppercase;text-align:center;margin:8px 0 18px}
+h1 b{display:block;font-size:34px;font-weight:900;letter-spacing:.18em;margin-right:-.18em}
+#bar{height:6px;margin:10px 0;background:#333}
+#info{background:#0f0f0f;border:1px solid #262626;border-radius:14px;padding:14px;line-height:1.6}
+#info small{display:block;color:#aaa;font-size:14px;margin-top:6px}
+.nav button,#go{background:#111!important;color:#fff;border:1px solid #333;border-radius:14px}
+#go{background:#fff!important;color:#000;border:0}
+textarea{background:#0f0f0f;border-color:#262626;border-radius:14px}
+.mv{background:#161616;border-radius:20px;font-size:14px}
 </style>
 </head>
 <body>
 <main>
-<h1>Revisor de Partidas</h1>
+<h1>Revisor de <b>Xadrez</b></h1>
 <div id="tab"><div id="board"></div><svg id="setas" viewBox="0 0 8 8"></svg></div>
 <div id="bar"><div id="fill"></div></div>
 <div id="info">Cole um PGN e toque em Analisar</div>
@@ -138,6 +148,27 @@ function explicar(i){
   }
   return t;
 }
+let anterior=0;
+function deslizar(de,para){
+  const casas=$('board').children;
+  const n=c=>(8-c[1])*8+'abcdefgh'.indexOf(c[0]);
+  const img=casas[n(para)].querySelector('img');
+  if(!img)return;
+  const a=casas[n(de)].getBoundingClientRect(),b=casas[n(para)].getBoundingClientRect();
+  img.style.position='relative';img.style.zIndex=3;
+  img.animate([{transform:'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px)'},{transform:'none'}],{duration:280,easing:'ease-in-out'});
+}
+function animar(){
+  const volta=atual===anterior-1;
+  const m=atual===anterior+1?lances[atual-1]:volta?lances[atual]:null;
+  anterior=atual;
+  if(!m)return;
+  const mover=(x,y)=>volta?deslizar(y,x):deslizar(x,y);
+  mover(m.from,m.to);
+  const l=m.from[1];
+  if(m.san.startsWith('O-O-O'))mover('a'+l,'d'+l);
+  else if(m.san.startsWith('O-O'))mover('h'+l,'f'+l);
+}
 function desenhar(){
   const j=new Chess(fens[atual]),m=lances[atual-1];
   $('board').innerHTML='';
@@ -150,6 +181,7 @@ function desenhar(){
     if(m&&m.classe&&m.to===casa){const i=document.createElement('i');i.className='selo '+m.classe;i.textContent=ICONE[m.classe];d.append(i);}
     $('board').append(d);
   }));
+  animar();
   setas(m);
   if(avals[atual])$('fill').style.width=chance(avals[atual].cp)+'%';
   document.querySelectorAll('.mv').forEach((x,i)=>x.classList.toggle('sel',i===atual-1));

@@ -295,7 +295,7 @@ desenhar();
       .replace(/\b([NBRQK])[a-h]?[1-8]?(x?)([a-h][1-8])(=[QRBN])?[+#]?/g,(s,p,x,c)=>P[p]+(x?' captura em ':' ')+c)
       .replace(/\b[a-h]x([a-h][1-8])/g,'peão captura em $1');
     const u=new SpeechSynthesisUtterance(t);
-    u.lang='pt-BR';u.pitch=window.TOM||1;
+    u.lang='pt-BR';u.pitch=1;u.rate=.97;
     const br=voz.getVoices().filter(v=>v.lang.replace('_','-')==='pt-BR');
     const boa=br.find(v=>/premium|enhanced|aprimorad|natural/i.test(v.name+v.voiceURI))||br.find(v=>/luciana|felipe|google/i.test(v.name));
     if(boa)u.voice=boa;
@@ -334,9 +334,9 @@ desenhar();
 <script>
 window.addEventListener('load',()=>{
   const T={
-    mestre:{nome:'O Campeão',rosto:'👑',tom:.8,f:['Sacrifício preciso.','Punição limpa.','O lance certo.','Muito sólido.','Jogável, mas há mais.','Você soltou um pouco da vantagem.','Isso complica a posição.','Esse lance muda a partida.']},
-    prof:{nome:'O Relâmpago',rosto:'⚡',tom:1.25,f:['Caramba, que sacrifício!','Pegou na hora!','Boa, direto no alvo!','Muito bom, segue!','Ok, mas tinha mais rápido.','Calma, olha de novo.','Ui, escorregou.','Não, não, não! Que perigo!']},
-    zoeiro:{nome:'O Atacante',rosto:'🔥',tom:1,f:['Isso é ataque de verdade!','Cheirou sangue e foi!','Pressão perfeita!','Mantém a iniciativa!','Bom, mas dava pra apertar mais.','Você tirou o pé.','Perdeu o embalo.','Esse ataque virou contra você!']}
+    mestre:{nome:'O Campeão',rosto:'🧔🏻‍♂️',tom:.8,f:['Sacrifício preciso.','Punição limpa.','O lance certo.','Muito sólido.','Jogável, mas há mais.','Você soltou um pouco da vantagem.','Isso complica a posição.','Esse lance muda a partida.']},
+    prof:{nome:'O Relâmpago',rosto:'👨🏻‍💻',tom:1.25,f:['Caramba, que sacrifício!','Pegou na hora!','Boa, direto no alvo!','Muito bom, segue!','Ok, mas tinha mais rápido.','Calma, olha de novo.','Ui, escorregou.','Não, não, não! Que perigo!']},
+    zoeiro:{nome:'O Atacante',rosto:'👩🏽‍🦱',tom:1,f:['Isso é ataque de verdade!','Cheirou sangue e foi!','Pressão perfeita!','Mantém a iniciativa!','Bom, mas dava pra apertar mais.','Você tirou o pé.','Perdeu o embalo.','Esse ataque virou contra você!']}
   };
   const K=['Brilhante','Ótimo','Melhor','Excelente','Bom','Imprecisão','Erro','Gafe'];
   const $=id=>document.getElementById(id);
@@ -419,5 +419,11 @@ window.addEventListener('load',()=>{
   new MutationObserver(()=>document.body.classList.toggle('pronto',!!$('graf'))).observe($('sum'),{childList:true});
 });
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;900&display=swap" rel="stylesheet">
+<style>
+h1{font-family:'Cinzel',Georgia,serif!important;font-weight:600!important;font-size:14px!important}
+h1 b{font-weight:900;font-size:40px!important;letter-spacing:.1em!important}
+#coach #rosto{font-size:44px!important;line-height:1.2;padding:12px 16px!important}
+</style>
 </body>
 </html>

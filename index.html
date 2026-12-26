@@ -334,9 +334,9 @@ desenhar();
 <script>
 window.addEventListener('load',()=>{
   const T={
-    mestre:{nome:'Mestre',rosto:'🧔🏻‍♂️',tom:.8,f:['Lance brilhante.','Ótima punição.','Exatamente o melhor.','Excelente.','Bom, mas havia melhor.','Uma imprecisão.','Isso foi um erro.','Erro grave.']},
-    prof:{nome:'Professora',rosto:'👩🏽‍🏫',tom:1.2,f:['Uau, que sacrifício lindo!','Você aproveitou muito bem!','Perfeito!','Muito bom!','Está no caminho, mas dá pra melhorar.','Vamos pensar um pouco mais aqui.','Tudo bem errar, vamos ver o motivo.','Atenção, esse lance custou caro.']},
-    zoeiro:{nome:'Zoeiro',rosto:'😎',tom:1,f:['Que isso, meu parceiro, genial!','Ele vacilou e você não perdoou!','Na mosca!','Mandou bem demais!','Tá bom, vai.','Meio estranho isso aí.','Ih, escorregou.','Capivarada daquelas!']}
+    mestre:{nome:'O Campeão',rosto:'👑',tom:.8,f:['Sacrifício preciso.','Punição limpa.','O lance certo.','Muito sólido.','Jogável, mas há mais.','Você soltou um pouco da vantagem.','Isso complica a posição.','Esse lance muda a partida.']},
+    prof:{nome:'O Relâmpago',rosto:'⚡',tom:1.25,f:['Caramba, que sacrifício!','Pegou na hora!','Boa, direto no alvo!','Muito bom, segue!','Ok, mas tinha mais rápido.','Calma, olha de novo.','Ui, escorregou.','Não, não, não! Que perigo!']},
+    zoeiro:{nome:'O Atacante',rosto:'🔥',tom:1,f:['Isso é ataque de verdade!','Cheirou sangue e foi!','Pressão perfeita!','Mantém a iniciativa!','Bom, mas dava pra apertar mais.','Você tirou o pé.','Perdeu o embalo.','Esse ataque virou contra você!']}
   };
   const K=['Brilhante','Ótimo','Melhor','Excelente','Bom','Imprecisão','Erro','Gafe'];
   const $=id=>document.getElementById(id);
@@ -369,6 +369,54 @@ window.addEventListener('load',()=>{
     },1800);
   };
   $('coach').before(barra);
+});
+</script>
+<style>
+body{-webkit-font-smoothing:antialiased;padding:12px 12px 0}
+main{display:flex;flex-direction:column;gap:12px;max-width:460px}
+main>*{margin:0!important;order:5}
+h1{order:0!important;padding:8px 0 4px;font-size:13px;color:#888;letter-spacing:.5em}
+h1 b{color:#fff;font-size:38px;letter-spacing:.14em;margin:2px -.14em 0 0}
+h1::after{content:'';display:block;width:36px;height:3px;background:#fff;margin:10px auto 0;border-radius:3px}
+textarea{order:1!important;height:130px;padding:14px}
+textarea:focus{outline:1px solid #fff}
+#gobox{order:2!important}#status{order:3!important}#status:empty{display:none}
+#gobox button,#nova{padding:17px;font-size:16px;border-radius:999px}
+#tab{order:4!important;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #333}
+#board{border-radius:0}
+#bar{margin-top:-4px!important;height:5px}
+#coach{flex-direction:column;gap:0;background:#0c0c0c;border:1px solid #242424;border-radius:20px;overflow:hidden}
+#coach #rosto{display:flex;align-items:center;gap:10px;width:auto;font-size:28px;padding:10px 16px;border-bottom:1px solid #242424}
+#coach #rosto span{font-size:12px;letter-spacing:.2em;color:#fff}
+#coach #info{background:none;color:#fff;padding:14px 16px;border-radius:0}
+#coach #info small{color:#999}
+#coach #info span{color:#5cb8ff!important}
+.extras{display:grid;grid-template-columns:1fr 1fr}
+.extras>*{width:100%;margin:0!important;border-radius:999px!important;font-size:14px!important;padding:11px!important;-webkit-appearance:none;appearance:none;text-align:center;text-align-last:center}
+.navlances{order:9!important;position:sticky;bottom:0;z-index:9;background:#000;padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
+.navlances button{border-radius:999px!important;font-size:20px}
+button:active{transform:scale(.96)}
+#sum{order:6!important}#moves{order:7!important;max-height:220px;overflow:auto;background:#0c0c0c;border:1px solid #242424;border-radius:20px;padding:12px}
+#moves:empty,#sum:empty{display:none}
+.notas div{border-radius:20px;text-align:center;background:#0c0c0c}
+#graf{border-radius:20px;background:#222;display:block}
+#nova{display:none;order:8!important;background:#fff;color:#000}
+.pronto #nova{display:block}
+.pronto textarea,.pronto #gobox{display:none}
+</style>
+<script>
+window.addEventListener('load',()=>{
+  const $=id=>document.getElementById(id);
+  $('go').parentElement.id='gobox';
+  $('first').parentElement.classList.add('navlances');
+  const som=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Som'));
+  const extras=document.querySelector('.extras');
+  if(som&&extras){som.removeAttribute('style');extras.append(som);}
+  const nova=document.createElement('button');
+  nova.id='nova';nova.textContent='+ Nova partida';
+  nova.onclick=()=>{document.body.classList.remove('pronto');$('pgn').value='';scrollTo({top:0,behavior:'smooth'});};
+  document.querySelector('main').append(nova);
+  new MutationObserver(()=>document.body.classList.toggle('pronto',!!$('graf'))).observe($('sum'),{childList:true});
 });
 </script>
 </body>
